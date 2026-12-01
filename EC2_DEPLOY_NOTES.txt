@@ -1,0 +1,35 @@
+SMART QUEUE — EC2 DEPLOYMENT NOTES
+==================================
+
+This package is a cleaned copy of the supplied project for a classroom/demo deployment.
+Bundled IoT private key, certificate, root CA, server log, and temporary debug JSON files
+have been removed. Do not restore or upload those files.
+
+IMPORTANT PROJECT LIMITATIONS
+- This app is Express + Socket.IO.
+- DynamoDB support is optional and the current app also writes queue state to data/queue.json.
+  Treat this as a demo/prototype, not production-grade database architecture.
+- SNS email notifications require SNS_TOPIC_ARN, an EC2 IAM role with sns:Publish and
+  sns:Subscribe permissions scoped to the topic, and confirmation of email subscriptions.
+- Do not enable AWS IoT/MQTT for the initial deployment.
+- ALLOW_WEB_TOKENS=true permits anyone who can reach the website to create tokens. Use only
+  for a controlled demo; restrict the EC2 security group to your IP while setting up.
+- Do not add AWS access keys to .env. Attach an IAM role to EC2 instead.
+
+BASIC AMAZON LINUX 2023 SETUP (run on the EC2 instance)
+1. Install Node.js 20+ using an approved Node.js repository/package source.
+2. Upload/extract this package into /opt/smart-queue.
+3. In /opt/smart-queue run: npm ci --omit=dev
+4. Copy .env.ec2.example to .env and update AWS_REGION, DYNAMODB_TABLE and optional SNS_TOPIC_ARN.
+5. Ensure the EC2 instance role can access the exact DynamoDB table and SNS topic.
+6. Run a local syntax check: node --check server.js
+7. Start the app for initial testing: npm start
+8. Open TCP port 3000 only from your own IP for initial verification.
+9. For persistent service management, create a systemd service and configure CloudWatch logs before presentation.
+
+Before relying on DynamoDB, confirm that the table's partition key is clinicId (String) and sort key
+is tokenId (String), matching scripts/create_dynamo_table.js. Verify that app logs show DynamoDB
+connectivity OK and that newly created tokens appear in the table.
+
+SNS behavior is email-topic based in this project; it is not a ready-made SMS notification system.
+AWS charges and Free Tier eligibility depend on the account and region. Review Billing before launch.
